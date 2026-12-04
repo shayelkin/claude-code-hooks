@@ -3,11 +3,11 @@
 exec jq -Mf --raw-output "$0" "$@"
 # jq code follows:
 
-if .tool_input.command | test("(^|[;&| ])(?<!uv )(?<!uv run )(python[23]?(\\.[0-9]+)?|pip[23]?)( |$)|\\.venv/bin/") then
+if .tool_input.command | test("(^|[;&|(/ \\n])(?<!uv )(?<!uv run )(python[23]?(\\.[0-9]+)*|pip[23]?(\\.[0-9]+)*)( |$)|\\.venv/bin/") then
   "Blocked: use uv run/uv pip, not python/pip/.venv directly.\n" | halt_error(2)
 end
 |
-def add_re: "git( +-C +[^ ;&|]+)? +add( |$)";
+def add_re: "git( +-C +[^ ;&|]+)? +add(?=\\s|[;&|]|$)";
 
 if .tool_input.command | test("(xargs|\\sfor\\s|^for\\s|while\\s).*" + add_re) then
   "Blocked: git add file list must not come from xargs/loops; name each path explicitly.\n" | halt_error(2)
