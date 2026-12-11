@@ -3,7 +3,7 @@ set -eu
 
 . "$(dirname "$0")/bash-pretool-hook_lib.sh"
 
-msg_add='Blocked: name each path explicitly'
+msg_add='name each path explicitly'
 
 for args in \
   '.' '-A' '-u' '-p' '--all' '--update' '--patch' '*' '*.py' 'src/*' '"*.py"' \
@@ -20,7 +20,21 @@ for args in \
   expect_block "$msg_add" "git add a; git add $args"
   expect_block "$msg_add" "git add a && git add $args"
   expect_block "$msg_add" "ls${nl}git add $args"
+  expect_block "$msg_add" "sudo git add $args"
+  expect_block "$msg_add" "env FOO=1 git -C x add $args"
+  expect_block "$msg_add" "git -c a=b add $args"
+  expect_block "$msg_add" "git -C x -c a=b add $args"
+  expect_block "$msg_add" "bash -c 'git add $args'"
+  expect_block "$msg_add" "(git add $args)"
+  expect_block "$msg_add" "echo \$(git add $args)"
+  expect_block "$msg_add" "if true; then git add $args; fi"
+  expect_block "$msg_add" "git add$(printf '\t')$args"
 done
+
+expect_block "$msg_add" "git add <(ls)"
+expect_block "$msg_add" "git add \"\$(ls)\""
+expect_block "$msg_add" "git add a | cat"
+expect_block "$msg_add" "git add a |& cat"
 
 for args in \
   'a' 'a b' 'src/a.py src/b.py' './a' 'a/.' '.gitignore' '-f a' '-n a' \
@@ -32,6 +46,12 @@ for args in \
   expect_pass "ls; git add $args"
 done
 
+expect_pass "echo git add ."
+expect_pass "git commit -m \"git add .\""
+expect_pass "grep -u git add"
+expect_pass "git -c a=b status ."
+expect_pass "git add \$f"
+expect_pass "git add a || cat"
 expect_pass "git"
 expect_pass "git add"
 expect_pass "git add; git commit -u"

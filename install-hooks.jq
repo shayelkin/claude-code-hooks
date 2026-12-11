@@ -19,5 +19,5 @@ def addHookGroup(event; matcher; cmd):
   end;
 
 addHookGroup("PostToolUse"; "Edit|MultiEdit|Write"; "\($dir)/edit-hook.sh")
-| addHookGroup("PreToolUse"; "Bash"; "\($dir)/bash-pretool-hook.jq")
+| addHookGroup("PreToolUse"; "Bash"; "\($dir)/bash-pretool-hook.sh")
 | .statusLine = {type: "command", command: "\($dir)/statusline.jq"}

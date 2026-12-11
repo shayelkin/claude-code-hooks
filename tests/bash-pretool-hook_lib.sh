@@ -1,4 +1,6 @@
-hook="$(cd "$(dirname "$0")" && pwd)/../bash-pretool-hook.jq"
+# shellcheck shell=sh disable=SC2034
+# SC2034 disabled: `nl` is only used by the test scripts that source this file.
+hook="$(cd "$(dirname "$0")" && pwd)/../bash-pretool-hook.sh"
 failures=0
 nl='
 '
@@ -16,14 +18,21 @@ run() {
   err=$(cat "$errf")
 }
 
+check_block() {
+  [ "$rc" -eq 0 ] || fail "expected exit 0, got $rc ($err) for [$2]"
+  [ -z "$err" ] || fail "expected empty stderr, got [$err] for [$2]"
+  got=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "none"')
+  [ "$got" = deny ] || fail "expected deny, got [$got] for [$2]"
+  reason=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecisionReason // ""')
+  case $reason in
+    "Blocked: $1"*) ;;
+    *) fail "expected reason starting with [Blocked: $1], got [$reason] for [$2]" ;;
+  esac
+}
+
 expect_block() {
   run "$2"
-  [ "$rc" -eq 2 ] || fail "expected exit 2, got $rc for [$2]"
-  case $err in
-    "$1"*) ;;
-    *) fail "expected stderr starting with [$1], got [$err] for [$2]" ;;
-  esac
-  [ -z "$out" ] || fail "blocked command must not emit stdout, got [$out] for [$2]"
+  check_block "$1" "$2"
 }
 
 expect_pass() {

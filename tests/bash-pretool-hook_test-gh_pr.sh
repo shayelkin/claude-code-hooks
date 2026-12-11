@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-hook="$(cd "$(dirname "$0")" && pwd)/../bash-pretool-hook.jq"
+hook="$(cd "$(dirname "$0")" && pwd)/../bash-pretool-hook.sh"
 failures=0
 nl='
 '
@@ -103,12 +103,21 @@ expect ask "gh --repo=owner/repo pr view 1"
 expect ask "gh -R 'a b/c' pr view 1"
 expect ask "gh -R \$(x) pr view 1"
 expect ask "gh issue list"
+expect ask 'x=gh; $x pr merge 1'
+expect ask '$(echo gh) pr merge 1'
+expect ask "sudo gh pr merge 1"
+expect ask "time gh pr view 1"
+expect ask "bash -c 'echo hi; gh pr merge 1'"
+expect ask "eval 'gh pr merge 1'"
+expect none "echo gh"
+expect none "git commit -m \"fix gh bug\""
+expect none "grep gh file"
 expect none "ls"
 expect none "git status"
 expect none "echo hi > ghost"
 expect none "cat high.txt"
-expect "" "python3 x.py"
-expect "" "git add ."
+expect deny "python3 x.py"
+expect deny "git add ."
 
 [ "$failures" -eq 0 ] || exit 1
 echo PASS

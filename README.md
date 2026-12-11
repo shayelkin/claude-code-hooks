@@ -4,6 +4,8 @@ Hooks I use with Claude Code, mostly used to prohibit undesired actions
 that my prompted instructions are not successful in completely
 eradicating.
 
+Requires `jq` and `shfmt` (`bash-pretool-hook.sh` parses commands with
+`shfmt --to-json`).
 
 ## Acknowledging AI Use
 
