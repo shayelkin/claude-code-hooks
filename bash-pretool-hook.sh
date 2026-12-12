@@ -1,17 +1,24 @@
 #!/bin/bash
 set -euo pipefail
 
-dir=$(cd "$(dirname "$0")" && pwd)
-ast_jq="$dir/bash-pretool-hook-ast.jq"
+input=$(cat)
+
+decide() {
+  local reason=${2//\\/\\\\}
+  reason=${reason//\"/\\\"}
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":"%s"}}\n' "$1" "$reason"
+  exit 0
+}
+
+for req in jq shfmt; do
+  command -v "$req" >/dev/null || decide deny "Blocked: $req is required by this hook but is not installed."
+done
+
+jq_dir=$(realpath "$(dirname "$0")")
+
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
 msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
 msg_add='name each path explicitly (git add path/a path/b), only files you changed for this task. No command substitution, pipes, globs, -A/-u/-p, or bare dot.'
-
-decide() {
-  jq -nc --arg d "$1" --arg r "$2" \
-    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: $d, permissionDecisionReason: $r}}'
-  exit 0
-}
 
 found=
 top_ast=
@@ -20,21 +27,17 @@ scan() {
   ast=$(printf '%s\n' "$1" | shfmt -ln bash --to-json 2>/dev/null) ||
     decide deny 'Blocked: could not parse the command; simplify it.'
   [ -n "$top_ast" ] || top_ast=$ast
-  found+=$(jq -Mr --arg mode findings -f "$ast_jq" <<<"$ast")$'\n'
+  found+=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
   while IFS= read -r sub; do
     scan "$(jq -r . <<<"$sub")"
-  done < <(jq -Mc --arg mode nested -f "$ast_jq" <<<"$ast")
+  done < <(jq -Mc -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
 }
 
 found_has() {
   grep -qx "$1" <<<"$found"
 }
 
-command -v shfmt >/dev/null || decide deny 'Blocked: shfmt is required by this hook but is not installed.'
-
-input=$(cat)
 command=$(jq -r '.tool_input.command' <<<"$input")
-
 scan "$command"
 
 if found_has python; then decide deny "Blocked: $msg_python"; fi
@@ -42,7 +45,7 @@ if found_has loop; then decide deny "Blocked: $msg_loop"; fi
 if found_has add; then decide deny "Blocked: $msg_add"; fi
 
 if found_has gh; then
-  allowed=$(jq -M --arg mode gh_allow -f "$ast_jq" <<<"$top_ast")
+  allowed=$(jq -M -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-gh_allow.jq" <<<"$top_ast")
   sandbox_off=$(jq -r '(.tool_input.dangerouslyDisableSandbox // false) != false' <<<"$input")
   if [ "$allowed" = true ] && [ "$sandbox_off" = false ] && [[ $command != *$'\n'* ]]; then
     decide allow 'Single read-only gh pr command.'
