@@ -19,18 +19,18 @@ def is_in(list): . != null and (base | IN(list[]));
 
 # Every simple command: {words, raw, loop, pipe}. `loop`: inside a for/while/until.
 # `pipe`: direct operand of a pipeline.
-def calls($loop; $pipe):
-  if type == "array" then .[] | calls($loop; false)
+def calls($loop; $pipe; $ops):
+  if type == "array" then .[] | calls($loop; false; $ops)
   elif type != "object" then empty
   else
     (if .Type == "ForClause" or .Type == "WhileClause" then true else $loop end) as $l
     | if .Type == "CallExpr" then
         {words: [.Args[]? | word], raw: (.Args // []), loop: $l, pipe: $pipe},
-        (.[]? | calls($l; false))
+        (.[]? | calls($l; false; $ops))
       elif .Type == "BinaryCmd" then
-        (.Op | IN("|", "|&")) as $p | (.X, .Y) | calls($l; $p)
+        (.Op | IN($ops[])) as $p | (.X, .Y) | calls($l; $p; $ops)
       elif has("Cmd") then
-        (.Cmd | calls($l; $pipe)), (del(.Cmd) | .[]? | calls($l; false))
-      else .[]? | calls($l; false) end
+        (.Cmd | calls($l; $pipe; $ops)), (del(.Cmd) | .[]? | calls($l; false; $ops))
+      else .[]? | calls($l; false; $ops) end
   end;
-def cmds: calls(false; false);
+def cmds($ops): calls(false; false; $ops);

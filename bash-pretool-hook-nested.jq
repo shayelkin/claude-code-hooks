@@ -1,7 +1,7 @@
 # Prints, one JSON string per line, the scripts passed to `sh -c`/`eval`.
 include "bash-pretool-hook-lib";
 
-cmds
+cmds($pipe_ops)
 | .words as $words
 | select($words[0] != null)
 | if ($words[0] | base) == "eval" then

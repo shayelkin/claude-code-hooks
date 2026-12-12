@@ -16,6 +16,10 @@ done
 
 jq_dir=$(realpath "$(dirname "$0")")
 
+# shfmt's JSON encodes operators as strings or numbers depending on its version;
+# learn how `|` and `|&` look instead of hardcoding it.
+pipe_ops=$(printf 'a | b\na |& b\n' | shfmt -ln bash --to-json | jq -c '[.Stmts[].Cmd.Op]')
+
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
 msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
 msg_add='name each path explicitly (git add path/a path/b), only files you changed for this task. No command substitution, pipes, globs, -A/-u/-p, or bare dot.'
@@ -27,10 +31,10 @@ scan() {
   ast=$(printf '%s\n' "$1" | shfmt -ln bash --to-json 2>/dev/null) ||
     decide deny 'Blocked: could not parse the command; simplify it.'
   [ -n "$top_ast" ] || top_ast=$ast
-  found+=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
+  found+=$(jq -Mr --argjson pipe_ops "$pipe_ops" -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
   while IFS= read -r sub; do
     scan "$(jq -r . <<<"$sub")"
-  done < <(jq -Mc -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
+  done < <(jq -Mc --argjson pipe_ops "$pipe_ops" -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
 }
 
 found_has() {
