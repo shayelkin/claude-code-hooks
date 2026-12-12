@@ -14,11 +14,12 @@ for req in jq shfmt; do
   command -v "$req" >/dev/null || decide deny "Blocked: $req is required by this hook but is not installed."
 done
 
-jq_dir=$(realpath "$(dirname "$0")")
+shfmt_min=3.15.0
+shfmt_ver=$(shfmt --version)
+[ "$(printf '%s\n%s\n' "$shfmt_min" "${shfmt_ver#v}" | sort -V | head -n1)" = "$shfmt_min" ] ||
+  decide deny "Blocked: shfmt $shfmt_min or newer is required by this hook (found $shfmt_ver)."
 
-# shfmt's JSON encodes operators as strings or numbers depending on its version;
-# learn how `|` and `|&` look instead of hardcoding it.
-pipe_ops=$(printf 'a | b\na |& b\n' | shfmt -ln bash --to-json | jq -c '[.Stmts[].Cmd.Op]')
+jq_dir=$(realpath "$(dirname "$0")")
 
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
 msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
@@ -31,10 +32,10 @@ scan() {
   ast=$(printf '%s\n' "$1" | shfmt -ln bash --to-json 2>/dev/null) ||
     decide deny 'Blocked: could not parse the command; simplify it.'
   [ -n "$top_ast" ] || top_ast=$ast
-  found+=$(jq -Mr --argjson pipe_ops "$pipe_ops" -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
+  found+=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
   while IFS= read -r sub; do
     scan "$(jq -r . <<<"$sub")"
-  done < <(jq -Mc --argjson pipe_ops "$pipe_ops" -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
+  done < <(jq -Mc -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
 }
 
 found_has() {

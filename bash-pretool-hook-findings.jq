@@ -42,7 +42,7 @@ def gh_call:
   else false end;
 
 def findings:
-  cmds($pipe_ops)
+  cmds
   | . as $c
   | .words as $w
   | select(($w | length) > 0)
