@@ -16,6 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y jq shellcheck
+      # The hook requires shfmt >= 3.15.0, which apt may not provide.
       - name: Install shfmt
         run: |
           go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
