@@ -14,6 +14,11 @@ for req in jq shfmt; do
   command -v "$req" >/dev/null || decide deny "Blocked: $req is required by this hook but is not installed."
 done
 
+shfmt_min=3.15.0
+shfmt_ver=$(shfmt --version)
+[ "$(printf '%s\n%s\n' "$shfmt_min" "${shfmt_ver#v}" | sort -V | head -n1)" = "$shfmt_min" ] ||
+  decide deny "Blocked: shfmt $shfmt_min or newer is required by this hook (found $shfmt_ver)."
+
 jq_dir=$(realpath "$(dirname "$0")")
 
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
