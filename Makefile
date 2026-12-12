@@ -5,7 +5,7 @@ SHELL_SOURCES := $(wildcard *.sh tests/*.sh)
 
 test:
 	shellcheck $(SHELL_SOURCES)
-	@fail=0; for t in $(TESTS); do echo "== $$t"; sh $$t || fail=1; done; exit $$fail
+	@set -e; for t in $(TESTS); do echo "== $$t"; sh $$t; done
 
 install:
 	./install-hooks.jq
