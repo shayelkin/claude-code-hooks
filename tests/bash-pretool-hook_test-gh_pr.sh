@@ -23,7 +23,7 @@ expect() {
   [ "$got" = "$1" ] || fail "expected [$1] got [$got] for [$2] ${3-}"
 }
 
-for sub in checks diff view; do
+for sub in checks diff list status view; do
   expect allow "gh pr $sub"
   expect allow "gh pr $sub 123"
   expect allow "gh pr $sub 123 --json title,body"

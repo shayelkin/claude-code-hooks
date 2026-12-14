@@ -18,4 +18,4 @@ def plain_repo:
          and ((if $w[1] == "-R" or $w[1] == "--repo"
                then (if ($raw[2] | plain_repo) then $w[3:] else [] end)
                else $w[1:] end) as $rest
-              | $rest[0] == "pr" and ($rest[1] | IN("checks", "diff", "view"))))
+              | $rest[0] == "pr" and ($rest[1] | IN("checks", "diff", "list", "status", "view"))))
