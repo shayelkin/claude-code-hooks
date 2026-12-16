@@ -4,7 +4,7 @@ set -eu
 . "$(dirname "$0")/bash-pretool-hook_lib.sh"
 
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
-msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
+msg_loop='git staging/unstaging file list must not come from xargs/loops; name each path explicitly.'
 msg_add='name each path explicitly'
 
 expect_block "$msg_python" "python x; gh pr view 1"

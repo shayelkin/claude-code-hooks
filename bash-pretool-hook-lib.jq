@@ -13,7 +13,7 @@ def word: [.Parts[]? | part] | join_parts;
 def has_subst: [.. | objects | select(.Type == "CmdSubst" or .Type == "ProcSubst")] | length > 0;
 
 def base: (split("/") | last) // "";
-def wrappers: ["sudo", "doas", "env", "xargs", "command", "exec", "nohup", "time", "nice", "ionice", "timeout", "stdbuf", "setsid", "builtin"];
+def wrappers: ["sudo", "doas", "env", "xargs", "command", "exec", "nohup", "time", "nice", "ionice", "timeout", "stdbuf", "setsid", "builtin", "find", "fd", "parallel"];
 def shells: ["sh", "bash", "zsh", "dash", "ksh"];
 def is_in(list): . != null and (base | IN(list[]));
 

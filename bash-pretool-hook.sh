@@ -22,8 +22,8 @@ shfmt_ver=$(shfmt --version)
 jq_dir=$(realpath "$(dirname "$0")")
 
 msg_python='use uv run/uv pip, not python/pip/.venv directly.'
-msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
-msg_add='name each path explicitly (git add path/a path/b), only files you changed for this task. No command substitution, pipes, globs, -A/-u/-p, or bare dot.'
+msg_loop='git staging/unstaging file list must not come from xargs/loops; name each path explicitly.'
+msg_add='name each path explicitly (git add path/a path/b, git restore --staged path/a), only files you changed for this task. No command substitution, pipes, globs, bare dot, -A/-u/-p/-a, whole-index reset/stash/checkout, or other bulk staging.'
 
 found=
 top_ast=

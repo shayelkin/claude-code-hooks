@@ -3,7 +3,7 @@ set -eu
 
 . "$(dirname "$0")/bash-pretool-hook_lib.sh"
 
-msg_loop='git add file list must not come from xargs/loops; name each path explicitly.'
+msg_loop='git staging/unstaging file list must not come from xargs/loops; name each path explicitly.'
 
 expect_block "$msg_loop" "xargs git add"
 expect_block "$msg_loop" "xargs git add; echo"
@@ -42,5 +42,30 @@ expect_pass "echo while; git add a"
 expect_pass "git add informal"
 expect_pass "for x in 1; do echo \$x; done"
 expect_pass "ls | xargs echo"
+
+expect_block "$msg_loop" "for f in a; do git commit -am x; done"
+expect_block "$msg_loop" "for f in a; do git commit --all -m x; done"
+expect_block "$msg_loop" "xargs git commit -a"
+expect_block "$msg_loop" "for f in a; do git -C x commit -a; done"
+
+expect_pass "for f in a b; do git rev-parse \$f; done"
+expect_pass "for f in a; do git log \$f; done"
+expect_pass "for f in a; do git -C \$f status; done"
+expect_pass "while read f; do git diff \$f; done"
+expect_pass "while read f; do git show \$f; done"
+expect_pass "until false; do git fetch; done"
+expect_pass "ls | while read f; do git ls-files \$f; done"
+expect_pass "git ls-files | xargs git status"
+expect_block "$msg_loop" "git ls-files | xargs git rm a"
+expect_pass "xargs -n1 git -C x log"
+expect_pass "sudo xargs git diff"
+expect_pass "for f in a; do git commit -m x; done"
+expect_pass "for f in a; do git commit -m -x; done"
+expect_pass "for f in a; do git commit -ma; done"
+expect_pass "for f in a; do git commit --amend; done"
+expect_pass "for f in a; do git commit --author x; done"
+expect_pass "for f in a; do git config user.name \$f; done"
+expect_pass "for f in a; do git status add; done"
+expect_pass "for f in a; do git log -- add; done"
 
 finish
