@@ -102,7 +102,7 @@ expect ask "gh -R owner/repo pr"
 expect ask "gh --repo=owner/repo pr view 1"
 expect ask "gh -R 'a b/c' pr view 1"
 expect ask "gh -R \$(x) pr view 1"
-expect ask "gh issue list"
+expect ask "gh issue create"
 expect ask 'x=gh; $x pr merge 1'
 expect ask '$(echo gh) pr merge 1'
 expect ask "sudo gh pr merge 1"
