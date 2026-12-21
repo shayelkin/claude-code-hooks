@@ -145,7 +145,6 @@ agent-task create
 alias set a b
 alias delete a
 alias import f
-api repos/o/r
 attestation download f
 attestation trusted-root
 auth login
