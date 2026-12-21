@@ -4,7 +4,6 @@ include "bash-pretool-hook-lib";
 
 def is_py: . != null and (base | test("^(python[23]?(\\.[0-9]+)*|pip[23]?(\\.[0-9]+)*)$"));
 def is_uv: . != null and base == "uv";
-def is_gh: . != null and ((base | ascii_downcase | ltrimstr("=")) == "gh");
 
 # Index in the words of the first `git` that this command runs, or null.
 def git_at:
@@ -158,12 +157,6 @@ def py_violation:
 
 def venv_word:
   [.. | objects | select(.Type == "Lit" or .Type == "SglQuoted") | .Value // ""] | any(contains(".venv/bin/"));
-
-def gh_call:
-  if .[0] == null then true
-  elif (.[0] | is_gh) then true
-  elif (.[0] | is_in(wrappers)) then any(is_gh)
-  else false end;
 
 def findings:
   cmds

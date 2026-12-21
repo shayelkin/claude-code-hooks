@@ -27,12 +27,18 @@ msg_add='name each path explicitly (git add path/a path/b, git restore --staged 
 
 found=
 top_ast=
+nested_gh=
 scan() {
-  local ast sub
+  local ast sub findings
   ast=$(printf '%s\n' "$1" | shfmt -ln bash --to-json 2>/dev/null) ||
     decide deny 'Blocked: could not parse the command; simplify it.'
-  [ -n "$top_ast" ] || top_ast=$ast
-  found+=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")$'\n'
+  findings=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-findings.jq" <<<"$ast")
+  found+=$findings$'\n'
+  if [ -z "$top_ast" ]; then
+    top_ast=$ast
+  elif grep -qx gh <<<"$findings"; then
+    nested_gh=1
+  fi
   while IFS= read -r sub; do
     scan "$(jq -r . <<<"$sub")"
   done < <(jq -Mc -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-nested.jq" <<<"$ast")
@@ -50,12 +56,14 @@ if found_has loop; then decide deny "Blocked: $msg_loop"; fi
 if found_has add; then decide deny "Blocked: $msg_add"; fi
 
 if found_has gh; then
-  allowed=$(jq -M -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-gh_allow.jq" <<<"$top_ast")
+  verdict=$(jq -Mr -L "$jq_dir" -f "$jq_dir/bash-pretool-hook-gh_allow.jq" <<<"$top_ast")
   sandbox_off=$(jq -r '(.tool_input.dangerouslyDisableSandbox // false) != false' <<<"$input")
-  if [ "$allowed" = true ] && [ "$sandbox_off" = false ] && [[ $command != *$'\n'* ]]; then
-    decide allow 'Single read-only gh pr command.'
+  if [ -n "$nested_gh" ] || [ "$verdict" = other ] || [ "$sandbox_off" = true ]; then
+    decide ask 'gh command outside the read-only gh allowlist.'
   fi
-  decide ask 'gh command outside the read-only gh pr allowlist.'
+  if [ "$verdict" = plain ] && [[ $command != *$'\n'* ]]; then
+    decide allow 'Single read-only gh command.'
+  fi
 fi
 
 printf '%s\n' "$input"

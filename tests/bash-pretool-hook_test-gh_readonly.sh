@@ -23,9 +23,9 @@ while IFS= read -r cmd; do
   expect allow "gh $cmd"
   expect allow "gh $cmd --json x"
   expect allow "gh -R owner/repo $cmd"
-  expect ask "gh $cmd; rm x"
-  expect ask "gh $cmd | sh"
-  expect ask "gh $cmd > out"
+  expect none "gh $cmd; rm x"
+  expect none "gh $cmd 2>&1 | tail -60"
+  expect none "gh $cmd > out"
   expect ask "gh $cmd \$(rm x)"
   expect ask "FOO=1 gh $cmd"
 done <<'LIST'

@@ -1,4 +1,5 @@
-# Prints true if the whole command is one plain read-only `gh` call.
+# Prints "plain" if the whole command is one bare read-only `gh` call, "readonly"
+# if every `gh` call in it is read-only, and "other" otherwise.
 include "bash-pretool-hook-lib";
 
 def plain_repo:
@@ -61,17 +62,25 @@ def allowed($rest):
   ($rest | canonical) as $c
   | any(read_only[]; . as $e | $c[0:($e | length)] == $e) and (unsafe($c) | not);
 
-.Stmts as $s
-| ($s | length) == 1
-  and ($s[0] | ((.Redirs // []) | length) == 0
-               and ((.Background // false) | not)
-               and ((.Negated // false) | not)
-               and .Cmd.Type == "CallExpr"
-               and ((.Cmd.Assigns // []) | length) == 0)
-  and ($s[0].Cmd.Args as $raw
-       | [$raw[] | word] as $w
-       | ($w | all(. != null)) and $w[0] == "gh"
-         and ((if $w[1] == "-R" or $w[1] == "--repo"
-               then (if ($raw[2] | plain_repo) then $w[3:] else [] end)
-               else $w[1:] end) as $rest
-              | allowed($rest)))
+def read_only_call:
+  .raw as $raw
+  | .words as $w
+  | .assigns == 0 and ($w | all(. != null)) and $w[0] == "gh"
+    and ((if $w[1] == "-R" or $w[1] == "--repo"
+          then (if ($raw[2] | plain_repo) then $w[3:] else [] end)
+          else $w[1:] end) as $rest
+         | allowed($rest));
+
+def bare:
+  (.Stmts | length) == 1
+  and (.Stmts[0]
+       | ((.Redirs // []) | length) == 0
+         and ((.Background // false) | not)
+         and ((.Negated // false) | not)
+         and .Cmd.Type == "CallExpr"
+         and ([.Cmd.Args[]? | word][0]) == "gh");
+
+[cmds | select((.words | length) > 0 and (.words | gh_call))] as $gh
+| if $gh | all(read_only_call) | not then "other"
+  elif bare and ($gh | length) == 1 then "plain"
+  else "readonly" end

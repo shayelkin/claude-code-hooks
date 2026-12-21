@@ -16,7 +16,7 @@ expect_block "$msg_python" "git add .; python x"
 expect_block "$msg_loop" "xargs git add x; git add ."
 
 expect_ask "git add a; gh pr merge 1"
-expect_ask "uv run pytest; gh issue list"
+expect_pass "uv run pytest; gh issue list"
 expect_pass "uv run pytest; ls"
 
 finish
